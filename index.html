@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>College Admission Management</title>
+<style>
+:root{--ink:#12263f;--teal:#1f7a8c;--mist:#eef2f6;--line:#d5dde6;--card:#fff;--text:#1c2733;--muted:#5b6b7b;--ok:#1d7a4a;--bad:#b3362f;--wait:#a76a00;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--ink:#9cc3e6;--teal:#4cb3c7;--mist:#101a25;--line:#2a3a4b;--card:#17232f;--text:#e6edf3;--muted:#9aabbb;--ok:#52c58a;--bad:#ff8a80;--wait:#f0b44c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--mist);color:var(--text)}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;color:var(--ink);margin:0 0 .4em}
+header{background:var(--ink);color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(prefers-color-scheme:dark){header{background:#0b1620;color:#e6edf3}}
+header b{font:700 20px Georgia,serif}
+header span{opacity:.85;margin-right:12px}
+main{max-width:1000px;margin:0 auto;padding:24px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px;margin-bottom:18px}
+.login{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+@media(max-width:760px){.login{grid-template-columns:1fr}}
+.tabs{display:flex;border-bottom:2px solid var(--line);margin-bottom:16px}
+.tabs button{flex:1;background:none;border:0;padding:10px;font:600 15px inherit;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button.on{color:var(--teal);border-color:var(--teal)}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:14px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--mist);color:var(--text);font:inherit}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+textarea{min-height:90px;resize:vertical}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:6px;padding:10px 18px;font:600 14px inherit;cursor:pointer;margin-top:16px}
+.btn.alt{background:transparent;color:var(--teal);border:1px solid var(--teal)}
+.btn.sm{padding:6px 12px;margin:0}
+.btn:hover{filter:brightness(1.1)}
+.demo{background:var(--mist);border:1px dashed var(--teal);border-radius:8px;padding:14px;font-size:14px}
+.demo p{margin:4px 0}
+code{background:var(--card);padding:1px 6px;border-radius:4px;border:1px solid var(--line)}
+.msg{padding:9px 12px;border-radius:6px;margin-top:12px;font-size:14px}
+.msg.err{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.msg.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid currentColor}
+.Draft{color:var(--muted)}.Submitted{color:var(--teal)}.Accepted{color:var(--ok)}.Rejected{color:var(--bad)}.Waitlisted{color:var(--wait)}
+.steps{display:flex;gap:8px;margin:12px 0}
+.steps div{flex:1;text-align:center;padding:8px 4px;border-bottom:4px solid var(--line);font-size:13px;color:var(--muted)}
+.steps div.done{border-color:var(--teal);color:var(--text);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stats strong{display:block;font:700 28px Georgia,serif;color:var(--ink)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tools input,.tools select{width:auto;flex:1;min-width:140px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+dl{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;margin:0}
+dt{color:var(--muted)}dd{margin:0}
+.hide{display:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<header><b>College Admission Management</b><div id="nav"></div></header>
+<main id="app"></main>
+
+<script>
+/* ---------- Storage (falls back to memory if localStorage is blocked) ---------- */
+const KEY='nfc_admissions_v1';
+let mem=null;
+function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return mem}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}mem=db}
+function seed(){
+  return{
+    users:[
+      {email:'faculty@college.edu',password:'faculty123',role:'faculty',name:'Dr. Meera Iyer',dept:'Admissions Office'},
+      {email:'applicant@demo.com',password:'applicant123',role:'applicant',name:'Arjun Kumar'},
+      {email:'priya@demo.com',password:'priya123',role:'applicant',name:'Priya Nair'},
+      {email:'rahul@demo.com',password:'rahul123',role:'applicant',name:'Rahul Verma'}
+    ],
+    apps:[
+      {email:'applicant@demo.com',name:'Arjun Kumar',phone:'9876543210',dob:'2008-05-14',course:'B.Tech Computer Science',percent:91.4,school:'St. Joseph Higher Secondary',statement:'I have built small robots since school and want to study computer science to work on assistive technology.',status:'Submitted',remarks:'',date:'2026-11-20'},
+      {email:'priya@demo.com',name:'Priya Nair',phone:'9123456780',dob:'2008-02-02',course:'B.Sc Physics',percent:94.8,school:'Lakeview Senior School',statement:'Astronomy fascinates me and I won the state science fair for a spectrometer project.',status:'Accepted',remarks:'Excellent academic record. Welcome!',date:'2026-11-12'},
+      {email:'rahul@demo.com',name:'Rahul Verma',phone:'9988776655',dob:'2007-11-23',course:'B.Com Accounting',percent:68.2,school:'Green Valley School',statement:'I plan to join my family business and want a strong foundation in accounting.',status:'Waitlisted',remarks:'Meets minimum cutoff. Awaiting seat availability.',date:'2026-11-15'}
+    ]
+  }
+}
+let db=load()||seed(); save();
+let session=null;
+try{session=JSON.parse(sessionStorage.getItem('nfc_session'))}catch(e){}
+const COURSES=['B.Tech Computer Science','B.Tech Mechanical Engineering','B.Sc Physics','B.Sc Mathematics','B.Com Accounting','BBA Management','BA English Literature'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setSession(u){session=u;try{u?sessionStorage.setItem('nfc_session',JSON.stringify(u)):sessionStorage.removeItem('nfc_session')}catch(e){}render()}
+
+/* ---------- Router ---------- */
+function render(){
+  const nav=$('#nav');
+  if(!session){nav.innerHTML='<span>Admissions 2027</span>';return renderLogin()}
+  nav.innerHTML=`<span>${esc(session.name)} (${session.role})</span><button class="btn alt sm" style="color:#fff;border-color:#fff" onclick="setSession(null)">Log out</button>`;
+  session.role==='faculty'?renderFaculty():renderApplicant();
+}
+
+/* ---------- Login / Register ---------- */
+let loginRole='applicant',mode='login';
+function renderLogin(){
+  $('#app').innerHTML=`
+  <div class="login">
+    <section class="card">
+      <h2>${mode==='login'?'Log in':'Create applicant account'}</h2>
+      ${mode==='login'?`<div class="tabs" role="tablist">
+        <button class="${loginRole==='applicant'?'on':''}" onclick="loginRole='applicant';renderLogin()">Applicant</button>
+        <button class="${loginRole==='faculty'?'on':''}" onclick="loginRole='faculty';renderLogin()">Faculty</button></div>`:''}
+      <form onsubmit="return doAuth(event)">
+        ${mode==='register'?'<label for="n">Full name</label><input id="n" required>':''}
+        <label for="e">Email</label><input id="e" type="email" required autocomplete="username">
+        <label for="p">Password</label><input id="p" type="password" required minlength="6" autocomplete="current-password">
+        <div id="m"></div>
+        <button class="btn" type="submit">${mode==='login'?'Log in as '+loginRole:'Create account'}</button>
+      </form>
+      ${loginRole==='applicant'?`<p style="margin-top:14px">${mode==='login'?'New applicant? <a href="#" onclick="mode=\'register\';renderLogin();return false">Create an account</a>':'Already registered? <a href="#" onclick="mode=\'login\';renderLogin();return false">Log in</a>'}</p>`:''}
+    </section>
+    <section>
+      <div class="card"><h2>Apply for admission</h2><p>Create an account, complete one application form, and follow your decision here. Faculty review applications and post decisions from their own dashboard.</p></div>
+      <div class="demo"><b>Demo accounts</b>
+        <p>Applicant: <code>applicant@demo.com</code> / <code>applicant123</code></p>
+        <p>Faculty: <code>faculty@college.edu</code> / <code>faculty123</code></p>
+        <div class="row" style="margin-top:8px">
+          <button class="btn alt sm" onclick="fill('applicant@demo.com','applicant123','applicant')">Fill applicant</button>
+          <button class="btn alt sm" onclick="fill('faculty@college.edu','faculty123','faculty')">Fill faculty</button>
+        </div>
+      </div>
+    </section>
+  </div>`;
+}
+function fill(e,p,r){mode='login';loginRole=r;renderLogin();$('#e').value=e;$('#p').value=p}
+function doAuth(ev){
+  ev.preventDefault();
+  const email=$('#e').value.trim().toLowerCase(),pw=$('#p').value,m=$('#m');
+  if(mode==='register'){
+    if(db.users.some(u=>u.email===email)){m.innerHTML='<div class="msg err">That email is already registered. Log in instead.</div>';return false}
+    const u={email,password:pw,role:'applicant',name:$('#n').value.trim()};
+    db.users.push(u);save();mode='login';setSession({email,name:u.name,role:'applicant'});return false;
+  }
+  const u=db.users.find(x=>x.email===email&&x.password===pw&&x.role===loginRole);
+  if(!u){m.innerHTML=`<div class="msg err">Email or password is incorrect for a ${loginRole} account.</div>`;return false}
+  setSession({email:u.email,name:u.name,role:u.role});return false;
+}
+
+/* ---------- Applicant ---------- */
+let editing=false;
+function myApp(){return db.apps.find(a=>a.email===session.email)}
+function renderApplicant(){
+  const a=myApp();
+  if(!a||editing)return renderForm(a);
+  const stage=a.status==='Draft'?0:a.status==='Submitted'?1:2;
+  $('#app').innerHTML=`
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h2>My application</h2><span class="badge ${a.status}">${a.status}</span></div>
+    <div class="steps"><div class="done">Draft saved</div><div class="${stage>=1?'done':''}">Submitted</div><div class="${stage>=2?'done':''}">Decision</div></div>
+    ${a.remarks?`<div class="msg ${a.status==='Accepted'?'ok':a.status==='Rejected'?'err':'ok'}"><b>Message from admissions:</b> ${esc(a.remarks)}</div>`:''}
+  </div>
+  <div class="card"><dl>
+    <dt>Name</dt><dd>${esc(a.name)}</dd><dt>Email</dt><dd>${esc(a.email)}</dd><dt>Phone</dt><dd>${esc(a.phone)}</dd>
+    <dt>Date of birth</dt><dd>${esc(a.dob)}</dd><dt>Course</dt><dd>${esc(a.course)}</dd>
+    <dt>Previous school</dt><dd>${esc(a.school)}</dd><dt>12th percentage</dt><dd>${esc(a.percent)}%</dd>
+    <dt>Statement</dt><dd>${esc(a.statement)}</dd></dl>
+    ${['Draft','Submitted'].includes(a.status)?`<div class="row"><button class="btn" onclick="editing=true;renderApplicant()">Edit application</button>${a.status==='Draft'?'<button class="btn alt" onclick="submitApp()">Submit for review</button>':''}</div>`:'<p style="color:var(--muted);margin-top:14px">A decision has been recorded, so this application is locked.</p>'}
+  </div>`;
+}
+function renderForm(a){
+  a=a||{};
+  $('#app').innerHTML=`<form class="card" onsubmit="return saveApp(event)">
+    <h2>${a.email?'Edit application':'Start your application'}</h2>
+    <div class="grid2">
+      <div><label for="f1">Full name</label><input id="f1" required value="${esc(a.name||session.name)}"></div>
+      <div><label for="f2">Phone</label><input id="f2" required pattern="[0-9]{10}" title="10-digit number" value="${esc(a.phone)}"></div>
+      <div><label for="f3">Date of birth</label><input id="f3" type="date" required value="${esc(a.dob)}"></div>
+      <div><label for="f4">Course</label><select id="f4">${COURSES.map(c=>`<option ${c===a.course?'selected':''}>${c}</option>`).join('')}</select></div>
+      <div><label for="f5">Previous school</label><input id="f5" required value="${esc(a.school)}"></div>
+      <div><label for="f6">12th percentage</label><input id="f6" type="number" step="0.1" min="0" max="100" required value="${esc(a.percent)}"></div>
+    </div>
+    <label for="f7">Personal statement</label><textarea id="f7" required>${esc(a.statement)}</textarea>
+    <div class="row"><button class="btn" name="go" value="draft">Save draft</button><button class="btn alt" name="go" value="submit" onclick="this.form._s=1">Save and submit</button>${a.email?'<button type="button" class="btn alt" onclick="editing=false;renderApplicant()">Cancel</button>':''}</div>
+  </form>`;
+}
+function saveApp(ev){
+  ev.preventDefault();
+  const submit=ev.submitter&&ev.submitter.value==='submit';
+  const old=myApp();
+  const data={email:session.email,name:$('#f1').value.trim(),phone:$('#f2').value,dob:$('#f3').value,course:$('#f4').value,school:$('#f5').value.trim(),percent:+$('#f6').value,statement:$('#f7').value.trim(),
+    status:submit?'Submitted':(old&&old.status==='Submitted'?'Submitted':'Draft'),remarks:old?old.remarks:'',date:new Date().toISOString().slice(0,10)};
+  if(old)Object.assign(old,data);else db.apps.push(data);
+  save();editing=false;renderApplicant();return false;
+}
+function submitApp(){const a=myApp();a.status='Submitted';a.date=new Date().toISOString().slice(0,10);save();renderApplicant()}
+
+/* ---------- Faculty ---------- */
+let fq='',ff='All',sel=null;
+function renderFaculty(){
+  const apps=db.apps.filter(a=>a.status!=='Draft');
+  const c=s=>apps.filter(a=>a.status===s).length;
+  const rows=apps.filter(a=>(ff==='All'||a.status===ff)&&(a.name+a.course+a.email).toLowerCase().includes(fq.toLowerCase()))
+                 .sort((x,y)=>y.percent-x.percent);
+  $('#app').innerHTML=`
+  <div class="stats"><div><strong>${apps.length}</strong>Applications</div><div><strong>${c('Submitted')}</strong>Pending review</div>
+    <div><strong>${c('Accepted')}</strong>Accepted</div><div><strong>${c('Waitlisted')}</strong>Waitlisted</div><div><strong>${c('Rejected')}</strong>Rejected</div></div>
+  <div class="card">
+    <h2>Applications</h2>
+    <div class="tools"><input id="q" placeholder="Search name, course or email" value="${esc(fq)}" oninput="fq=this.value;renderFaculty();const q=$('#q');q.focus();q.setSelectionRange(fq.length,fq.length)">
+      <select onchange="ff=this.value;renderFaculty()">${['All','Submitted','Accepted','Waitlisted','Rejected'].map(s=>`<option ${s===ff?'selected':''}>${s}</option>`).join('')}</select></div>
+    <div class="scroll"><table><thead><tr><th>Applicant</th><th>Course</th><th>12th %</th><th>Applied</th><th>Status</th><th></th></tr></thead><tbody>
+    ${rows.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.course)}</td><td>${a.percent}</td><td>${esc(a.date)}</td><td><span class="badge ${a.status}">${a.status}</span></td><td><button class="btn sm" onclick="sel='${esc(a.email)}';renderFaculty();window.scrollTo(0,document.body.scrollHeight)">Review</button></td></tr>`).join('')||'<tr><td colspan="6">No applications match this filter.</td></tr>'}
+    </tbody></table></div>
+  </div>
+  ${sel?reviewPanel():''}`;
+}
+function reviewPanel(){
+  const a=db.apps.find(x=>x.email===sel);if(!a)return'';
+  return`<div class="card"><h2>Review: ${esc(a.name)}</h2><dl>
+    <dt>Email</dt><dd>${esc(a.email)}</dd><dt>Phone</dt><dd>${esc(a.phone)}</dd><dt>Date of birth</dt><dd>${esc(a.dob)}</dd>
+    <dt>Course</dt><dd>${esc(a.course)}</dd><dt>School</dt><dd>${esc(a.school)}</dd><dt>12th percentage</dt><dd>${a.percent}%</dd>
+    <dt>Statement</dt><dd>${esc(a.statement)}</dd><dt>Current status</dt><dd><span class="badge ${a.status}">${a.status}</span></dd></dl>
+    <label for="rm">Remarks for the applicant</label><textarea id="rm">${esc(a.remarks)}</textarea>
+    <div class="row"><button class="btn" style="background:var(--ok)" onclick="decide('Accepted')">Accept</button>
+    <button class="btn" style="background:var(--wait)" onclick="decide('Waitlisted')">Waitlist</button>
+    <button class="btn" style="background:var(--bad)" onclick="decide('Rejected')">Reject</button>
+    <button class="btn alt" onclick="sel=null;renderFaculty()">Close</button></div></div>`;
+}
+function decide(s){
+  const a=db.apps.find(x=>x.email===sel);a.status=s;a.remarks=$('#rm').value.trim();save();sel=null;renderFaculty();
+}
+render();
+</script>
+</body>
+</html>
